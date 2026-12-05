@@ -75,17 +75,27 @@ Install the machine-learning dependencies:
 
     python -m pip install -r ml/requirements.txt
 
-### Dataset Requirements
+### Dataset Requirements and Downloads
 
-Source datasets and prepared review files are not included in this repository.
-The following prepared files are required for the corresponding workflows:
+This project uses the **Google Local Data (2021)** dataset from the
+[UCSD McAuley Lab](https://mcauleylab.ucsd.edu/public_datasets/gdrive/googlelocal/).
 
-- `data/atlanta_restaurants_clean.csv`: restaurant records for the warehouse.
-- `data/restaurant_reviews_for_analysis.jsonl.gz`: prepared review records for the warehouse.
-- `data/semantic_sample_50000.jsonl.gz`: the 50,000-review ML experiment input.
+Download the Georgia source files:
 
-These files must be obtained or prepared separately. The repository does not currently
-include an automated end-to-end data preparation script.
+- [Georgia reviews (`review-Georgia.json.gz`)](https://mcauleylab.ucsd.edu/public_datasets/gdrive/googlelocal/review-Georgia.json.gz)
+- [Georgia business metadata (`meta-Georgia.json.gz`)](https://mcauleylab.ucsd.edu/public_datasets/gdrive/googlelocal/meta-Georgia.json.gz)
+
+The source files are used to derive the prepared files required by this project:
+
+| Prepared file | Purpose | Source |
+|---|---|---|
+| `data/atlanta_restaurants_clean.csv` | Restaurant records for the warehouse | Georgia business metadata |
+| `data/restaurant_reviews_for_analysis.jsonl.gz` | Prepared review records for the warehouse | Georgia reviews and business metadata |
+| `data/semantic_sample_50000.jsonl.gz` | 50,000-review ML experiment input | Prepared review data |
+
+The prepared files are not included in this repository and must be obtained
+or generated separately. The repository does not currently include an
+automated end-to-end data preparation script.
 
 The warehouse review input uses `gmap_id`, integer `rating`, `text`, and `time`
 (Unix timestamp in milliseconds). The ML input must contain exactly 50,000 JSONL
