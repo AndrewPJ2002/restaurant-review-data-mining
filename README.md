@@ -129,16 +129,27 @@ A different prepared input can be specified with:
 Generated results and visualizations are saved under `ml/reproduction/`.
 These are local experiment outputs and are not committed to the repository.
 
-### Jupyter Notebook
+### Jupyter Notebooks
 
-The notebook version is `ml/restaurant_semantic_clustering.ipynb`.
-Install Jupyter with `python -m pip install jupyter`, then launch it from
-the repository root with:
+Two notebook versions are included:
+
+- `ml/restaurant_semantic_clustering.ipynb` is the cleaned notebook for
+  future execution. Run its cells in order using the prepared ML input.
+  It saves generated artifacts under `ml/reproduction/` and does not
+  install dependencies.
+- `ml/restaurant_semantic_clustering_original_run.ipynb` is an archived
+  record of the original experiment. It preserves the original run's
+  saved outputs, including clustering metrics and visualizations. One
+  raw review preview was omitted from this public copy.
+
+Install Jupyter with `python -m pip install jupyter`, then launch the
+cleaned notebook from the repository root with:
 
     python -m jupyter notebook ml/restaurant_semantic_clustering.ipynb
 
-Run the notebook cells in order. It uses the prepared ML input and saves
-generated artifacts under `ml/reproduction/`. It does not install dependencies.
+The archived notebook's saved outputs document the original run; they
+are not a guarantee that its historical execution environment or input
+paths are still available.
 
 ### Optional Aspect Experiments
 
@@ -320,7 +331,7 @@ This small experiment provides an initial assessment of LLM-based aspect classif
 
 ## Repository Artifacts
 
-The repository contains the source code, SQL schema, original machine-learning notebook, and aggregate experiment visualizations.
+The repository contains the source code, SQL schema, cleaned and archived machine-learning notebooks, and aggregate experiment visualizations.
 
 The four machine-learning charts are:
 
