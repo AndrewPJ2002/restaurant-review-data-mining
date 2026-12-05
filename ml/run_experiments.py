@@ -7,6 +7,7 @@ original NRP notebook, using project-relative paths.
 
 import argparse
 import gzip
+import hashlib
 import json
 from pathlib import Path
 
@@ -37,6 +38,9 @@ CHECKPOINT_PATH = ML_DIR / "embeddings_checkpoint.json"
 SEMANTIC_RESULTS = OUTPUT_DIR / "semantic_cluster_results.csv"
 COMPARISON_RESULTS = OUTPUT_DIR / "cluster_comparison_results.csv"
 
+MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
+MAX_SEQ_LENGTH = 256
+
 N_CLUSTERS = 8
 RANDOM_STATE = 42
 BATCH_SIZE = 64
@@ -44,18 +48,18 @@ CHECKPOINT_EVERY = 2500
 SILHOUETTE_SAMPLE_SIZE = 5000
 
 
-def load_reviews():
-    """Load the fixed 50,000-review experiment sample."""
+def load_reviews(data_path):
+    """Load and validate a 50,000-review experiment sample."""
 
-    if not DATA_PATH.exists():
+    if not data_path.exists():
         raise FileNotFoundError(
-            f"Dataset not found: {DATA_PATH}\n"
-            "Place semantic_sample_50000.jsonl.gz in the data folder."
+            f"Dataset not found: {data_path}\n"
+            "Provide a prepared JSONL.GZ file with --data."
         )
 
     rows = []
 
-    with gzip.open(DATA_PATH, "rt", encoding="utf-8") as file:
+    with gzip.open(data_path, "rt", encoding="utf-8") as file:
         for line in file:
             rows.append(json.loads(line))
 
@@ -80,14 +84,23 @@ def load_reviews():
     return texts, ratings
 
 
-def generate_embeddings(texts, device):
-    """Generate normalized MiniLM embeddings with checkpoint recovery."""
+def fingerprint_sample(texts, ratings):
+    """Create a stable fingerprint of ordered review text and ratings."""
+    digest = hashlib.sha256()
+    for text, rating in zip(texts, ratings, strict=True):
+        encoded = text.encode("utf-8")
+        digest.update(len(encoded).to_bytes(8, "big"))
+        digest.update(encoded)
+        digest.update(int(rating).to_bytes(8, "big", signed=True))
+    return digest.hexdigest()
 
-    model = SentenceTransformer(
-        "sentence-transformers/all-MiniLM-L6-v2",
-        device=device,
-    )
-    model.max_seq_length = 256
+
+def generate_embeddings(texts, ratings, device):
+    """Generate normalized MiniLM embeddings with safe checkpoint recovery."""
+
+    sample_sha256 = fingerprint_sample(texts, ratings)
+    model = SentenceTransformer(MODEL_NAME, device=device)
+    model.max_seq_length = MAX_SEQ_LENGTH
 
     total = len(texts)
     dimensions = model.get_sentence_embedding_dimension()
@@ -96,13 +109,23 @@ def generate_embeddings(texts, device):
         with CHECKPOINT_PATH.open(encoding="utf-8") as file:
             checkpoint = json.load(file)
 
-        if (
-            checkpoint.get("total_reviews") != total
-            or checkpoint.get("dimensions") != dimensions
-        ):
+        expected = {
+            "sample_sha256": sample_sha256,
+            "model_name": MODEL_NAME,
+            "max_seq_length": MAX_SEQ_LENGTH,
+            "total_reviews": total,
+            "dimensions": dimensions,
+        }
+        mismatches = [
+            key for key, value in expected.items()
+            if checkpoint.get(key) != value
+        ]
+        if mismatches:
             raise ValueError(
-                "Existing embedding checkpoint does not match "
-                "the current dataset or model dimensions."
+                "Existing embedding checkpoint is incompatible: "
+                + ", ".join(mismatches)
+                + ". Remove the old local checkpoint and embedding "
+                "file to start a fresh run."
             )
 
         completed = int(checkpoint["completed"])
@@ -163,6 +186,9 @@ def generate_embeddings(texts, device):
                     "completed": chunk_end,
                     "total_reviews": total,
                     "dimensions": dimensions,
+                    "sample_sha256": sample_sha256,
+                    "model_name": MODEL_NAME,
+                    "max_seq_length": MAX_SEQ_LENGTH,
                 },
                 file,
             )
@@ -329,6 +355,15 @@ def main():
         default="auto",
         help="Embedding device. Default: automatically select GPU if available.",
     )
+    parser.add_argument(
+        "--data",
+        type=Path,
+        default=DATA_PATH,
+        help=(
+            "Path to a prepared JSONL.GZ file containing exactly "
+            "50,000 reviews. Defaults to data/semantic_sample_50000.jsonl.gz."
+        ),
+    )
     args = parser.parse_args()
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -349,9 +384,9 @@ def main():
     if device == "cuda":
         print("GPU:", torch.cuda.get_device_name(0))
 
-    texts, ratings = load_reviews()
+    texts, ratings = load_reviews(args.data)
 
-    embeddings = generate_embeddings(texts, device)
+    embeddings = generate_embeddings(texts, ratings, device)
 
     print("\n========== SEMANTIC CLUSTERING ==========")
 
@@ -503,8 +538,9 @@ def main():
     print("\n" + "=" * 65)
     print("EXPERIMENT COMPLETE")
     print("=" * 65)
-    print("Detailed review-level CSV files are saved locally.")
-    print("Aggregate tables and charts are saved in:", ML_DIR)
+    print("Review-level CSV files (local only):", OUTPUT_DIR)
+    print("Aggregate tables:", OUTPUT_DIR)
+    print("Charts:", ML_DIR)
 
 
 if __name__ == "__main__":

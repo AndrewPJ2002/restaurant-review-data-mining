@@ -34,3 +34,7 @@ data/llm_predictions_50.csv
 
 # Reproduction outputs
 ml/reproduction/
+
+# Local safety backups - do not publish
+README.before_run_instructions.md
+ml/restaurant_semantic_clustering_original.ipynb

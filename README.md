@@ -43,10 +43,108 @@ The prepared Atlanta-area dataset contains:
 - 9,094 restaurants.
 - Review dates from March 30, 2005 to September 5, 2021.
 
-A reproducible sample of 50,000 reviews was used for the machine-learning experiments.
+A 50,000-review sample was used for the machine-learning experiments. The original sampling procedure and selected review IDs were not preserved, so the exact sample cannot be independently reconstructed.
 
 Large source datasets and review-level files are excluded from this repository.
 
+
+## Installation and Running the Project
+
+### Requirements
+
+- Python 3.12
+- PostgreSQL 16 or compatible
+- Google Local Reviews dataset from the UCSD McAuley Lab, obtained separately
+- CUDA-compatible GPU (optional; CPU execution is supported)
+
+### Clone and Install
+
+Clone the repository and enter its directory:
+
+    git clone https://github.com/AndrewPJ2002/restaurant-review-data-mining.git
+    cd restaurant-review-data-mining
+
+Create a Python environment and install the warehouse dependencies:
+
+    python3 -m venv .venv
+    source .venv/bin/activate
+    python -m pip install --upgrade pip
+    python -m pip install -r requirements.txt
+
+Install the machine-learning dependencies:
+
+    python -m pip install -r ml/requirements.txt
+
+### Dataset Requirements
+
+Source datasets and prepared review files are not included in this repository.
+The following prepared files are required for the corresponding workflows:
+
+- `data/atlanta_restaurants_clean.csv`: restaurant records for the warehouse.
+- `data/restaurant_reviews_for_analysis.jsonl.gz`: prepared review records for the warehouse.
+- `data/semantic_sample_50000.jsonl.gz`: the 50,000-review ML experiment input.
+
+These files must be obtained or prepared separately. The repository does not currently
+include an automated end-to-end data preparation script.
+
+The warehouse review input uses `gmap_id`, integer `rating`, `text`, and `time`
+(Unix timestamp in milliseconds). The ML input must contain exactly 50,000 JSONL
+records with review text and ratings from 1 through 5.
+
+The original ML sample selection was not preserved. A newly selected sample can
+support a fresh experiment, but cannot exactly reproduce the original results.
+
+### PostgreSQL Warehouse
+
+Create the database and tables:
+
+    sudo -u postgres createdb restaurant_reviews
+    sudo -u postgres psql -d restaurant_reviews -f sql/schema.sql
+
+Load the prepared data:
+
+    python load_warehouse.py
+
+Run the analytical SQL queries:
+
+    sudo -u postgres psql -d restaurant_reviews -f sql/analysis_queries.sql
+
+The loader currently connects as PostgreSQL user `postgres` through the local
+Unix socket `/var/run/postgresql`. Adjust `DB_CONFIG` in `load_warehouse.py`
+if your PostgreSQL connection settings differ.
+
+### Machine-Learning Experiment
+
+With the prepared 50,000-review input available, run:
+
+    python ml/run_experiments.py --device auto
+
+Device options are `auto` (CUDA when available, otherwise CPU), `cuda`
+(require a CUDA GPU), and `cpu`.
+
+A different prepared input can be specified with:
+
+    python ml/run_experiments.py --data path/to/semantic_sample_50000.jsonl.gz --device auto
+
+Generated results and visualizations are saved under `ml/reproduction/`.
+These are local experiment outputs and are not committed to the repository.
+
+### Jupyter Notebook
+
+The notebook version is `ml/restaurant_semantic_clustering.ipynb`.
+Install Jupyter with `python -m pip install jupyter`, then launch it from
+the repository root with:
+
+    python -m jupyter notebook ml/restaurant_semantic_clustering.ipynb
+
+Run the notebook cells in order. It uses the prepared ML input and saves
+generated artifacts under `ml/reproduction/`. It does not install dependencies.
+
+### Optional Aspect Experiments
+
+The aspect-analysis scripts are located in `data/`. They are separate from
+the warehouse loading and clustering workflows. Their required input files,
+manual labels, and review-level outputs are not included in the public repository.
 
 ## Data Warehouse Architecture
 
@@ -100,7 +198,7 @@ The Python warehouse loader:
 
 ## Machine-Learning Methodology
 
-Two clustering approaches were evaluated using the same reproducible sample of 50,000 restaurant reviews.
+Two clustering approaches were evaluated using the same 50,000-review sample. Both approaches therefore used a consistent dataset, although the exact original sample selection cannot be independently reproduced.
 
 ### Semantic Clustering
 
