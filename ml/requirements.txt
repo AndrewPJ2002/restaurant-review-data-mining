@@ -1,0 +1,9 @@
+# Versions used in the NRP machine-learning experiment
+numpy==1.24.3
+scipy==1.11.2
+scikit-learn==1.3.0
+pandas==2.1.0
+sentence-transformers==3.0.1
+transformers==4.44.2
+tqdm==4.66.1
+matplotlib

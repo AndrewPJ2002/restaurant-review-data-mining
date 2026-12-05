@@ -1,0 +1,36 @@
+# Python environments and generated files
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+*.log
+
+# Large source datasets - do not publish
+data/filter_all_t.json
+data/meta-Georgia.json.gz
+data/review-Georgia.json.gz
+data/metro_restaurant_reviews.jsonl.gz
+data/restaurant_reviews_for_analysis.jsonl.gz
+data/semantic_sample_50000.jsonl.gz
+data/atlanta_restaurants.csv
+data/atlanta_restaurants_clean.csv
+data/yelp_sample.zip
+data/yelp_sentiment_master_dataset.csv
+
+# Large ML artifacts and row-level review outputs
+ml/embeddings_minilm.npy
+ml/embeddings_checkpoint.json
+ml/semantic_cluster_results.csv
+ml/cluster_comparison_results.csv
+
+# Temporary transfer archive
+restaurant_ml_project_export.zip
+
+# Review-level aspect experiment files
+data/manual_labels_50.csv
+data/manual_evaluation_sample.csv
+data/llm_predictions_50.csv
+
+# Reproduction outputs
+ml/reproduction/
